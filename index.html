@@ -1,0 +1,397 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>IST Flip Clock - Chirag Patawari</title>
+  <style>
+    :root {
+      --bg-style: radial-gradient(circle at center, #1f2026 0%, #101013 100%);
+      --card-bg: #222327;
+      --card-top: #2a2b31;
+      --text-color: #f0f0f5;
+      --muted-color: #8b8d98;
+      --hinge-color: #0d0d10;
+      --card-width: 105px;
+      --card-height: 145px;
+      --font-size: 92px;
+      --flip-speed: 0.25s;
+    }
+
+    /* Selectable Background Themes */
+    body[data-theme="obsidian"] {
+      --bg-style: radial-gradient(circle at center, #1f2026 0%, #101013 100%);
+      --card-bg: #222327;
+      --card-top: #2a2b31;
+      --text-color: #f0f0f5;
+      --muted-color: #8b8d98;
+    }
+
+    body[data-theme="midnight"] {
+      --bg-style: linear-gradient(135deg, #09152b 0%, #163059 100%);
+      --card-bg: #102342;
+      --card-top: #162e54;
+      --text-color: #e8f1ff;
+      --muted-color: #87a5d4;
+    }
+
+    body[data-theme="forest"] {
+      --bg-style: linear-gradient(135deg, #0d1f18 0%, #1b3b2e 100%);
+      --card-bg: #142b22;
+      --card-top: #1b382d;
+      --text-color: #e8f5ee;
+      --muted-color: #86b39c;
+    }
+
+    body[data-theme="warm"] {
+      --bg-style: linear-gradient(135deg, #2b1810 0%, #4a281a 100%);
+      --card-bg: #361e14;
+      --card-top: #45271b;
+      --text-color: #fff2eb;
+      --muted-color: #cfa18c;
+    }
+
+    body[data-theme="minimal-light"] {
+      --bg-style: linear-gradient(135deg, #e2e5ec 0%, #cfd4df 100%);
+      --card-bg: #ffffff;
+      --card-top: #f4f5f8;
+      --text-color: #1e2028;
+      --muted-color: #5e6270;
+      --hinge-color: #d6d9e2;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      background: var(--bg-style);
+      color: var(--text-color);
+      font-family: "Helvetica Neue", Arial, sans-serif;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      min-height: 100vh;
+      padding: 32px 16px;
+      transition: background 0.4s ease, color 0.3s ease;
+    }
+
+    /* Top Theme Selector */
+    .top-bar {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      background: rgba(0, 0, 0, 0.25);
+      backdrop-filter: blur(8px);
+      padding: 8px 16px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+    }
+
+    .top-bar span {
+      font-size: 13px;
+      font-weight: 600;
+      letter-spacing: 0.5px;
+      color: var(--muted-color);
+      margin-right: 4px;
+    }
+
+    .theme-btn {
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      border: 2px solid rgba(255, 255, 255, 0.35);
+      cursor: pointer;
+      transition: transform 0.2s, border-color 0.2s;
+    }
+
+    .theme-btn:hover {
+      transform: scale(1.15);
+    }
+
+    .theme-btn.active {
+      border-color: #ffffff;
+      transform: scale(1.18);
+      box-shadow: 0 0 8px rgba(255, 255, 255, 0.5);
+    }
+
+    /* Main Clock Area */
+    .clock-wrapper {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 18px;
+    }
+
+    .timezone-label {
+      font-size: 13px;
+      font-weight: 600;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      color: var(--muted-color);
+    }
+
+    .clock {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+
+    .group {
+      display: flex;
+      gap: 8px;
+    }
+
+    .colon {
+      font-size: 60px;
+      font-weight: bold;
+      color: var(--muted-color);
+      padding-bottom: 10px;
+      opacity: 0.7;
+    }
+
+    /* Individual Flip Card */
+    .flip-card {
+      position: relative;
+      width: var(--card-width);
+      height: var(--card-height);
+      perspective: 600px;
+      border-radius: 10px;
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.35);
+      font-size: var(--font-size);
+      font-weight: 700;
+      line-height: var(--card-height);
+      text-align: center;
+      user-select: none;
+    }
+
+    /* AM / PM Badge Card */
+    .ampm-card {
+      width: 82px;
+      height: 92px;
+      font-size: 30px;
+      line-height: 92px;
+      margin-left: 6px;
+      letter-spacing: 1px;
+    }
+
+    .top,
+    .bottom,
+    .flip-top,
+    .flip-bottom {
+      position: absolute;
+      left: 0;
+      width: 100%;
+      height: 50%;
+      overflow: hidden;
+      background-color: var(--card-bg);
+      backface-visibility: hidden;
+      transition: background-color 0.3s ease, color 0.3s ease;
+    }
+
+    .top,
+    .flip-top {
+      top: 0;
+      border-top-left-radius: 10px;
+      border-top-right-radius: 10px;
+      background-color: var(--card-top);
+      border-bottom: 1px solid var(--hinge-color);
+    }
+
+    .bottom,
+    .flip-bottom {
+      bottom: 0;
+      border-bottom-left-radius: 10px;
+      border-bottom-right-radius: 10px;
+      line-height: 0;
+      border-top: 1px solid var(--hinge-color);
+    }
+
+    .flip-top {
+      z-index: 2;
+      transform-origin: bottom;
+    }
+
+    .flip-bottom {
+      z-index: 2;
+      transform-origin: top;
+      transform: rotateX(90deg);
+    }
+
+    .flip-card.flipping .flip-top {
+      animation: foldTop var(--flip-speed) ease-in forwards;
+    }
+
+    .flip-card.flipping .flip-bottom {
+      animation: unfoldBottom var(--flip-speed) ease-out var(--flip-speed) forwards;
+    }
+
+    @keyframes foldTop {
+      0% { transform: rotateX(0deg); }
+      100% { transform: rotateX(-90deg); }
+    }
+
+    @keyframes unfoldBottom {
+      0% { transform: rotateX(90deg); }
+      100% { transform: rotateX(0deg); }
+    }
+
+    .flip-card::after {
+      content: "";
+      position: absolute;
+      top: 50%;
+      left: 0;
+      width: 100%;
+      height: 2px;
+      background: var(--hinge-color);
+      transform: translateY(-50%);
+      z-index: 5;
+    }
+
+    /* Footer Credit */
+    footer {
+      font-size: 14px;
+      font-weight: 500;
+      letter-spacing: 0.6px;
+      color: var(--muted-color);
+      text-align: center;
+    }
+
+    footer strong {
+      color: var(--text-color);
+      font-weight: 700;
+    }
+
+    /* Responsive Scaling for Smaller Screens */
+    @media (max-width: 780px) {
+      :root {
+        --card-width: 64px;
+        --card-height: 92px;
+        --font-size: 56px;
+      }
+      .colon {
+        font-size: 38px;
+      }
+      .ampm-card {
+        width: 58px;
+        height: 64px;
+        font-size: 20px;
+        line-height: 64px;
+      }
+    }
+  </style>
+</head>
+<body data-theme="obsidian">
+
+  <!-- Background Theme Switcher -->
+  <div class="top-bar">
+    <span>Background:</span>
+    <button class="theme-btn active" data-set-theme="obsidian" title="Obsidian Dark" style="background: #18191e;"></button>
+    <button class="theme-btn" data-set-theme="midnight" title="Midnight Blue" style="background: #163059;"></button>
+    <button class="theme-btn" data-set-theme="forest" title="Deep Forest" style="background: #1b3b2e;"></button>
+    <button class="theme-btn" data-set-theme="warm" title="Warm Espresso" style="background: #4a281a;"></button>
+    <button class="theme-btn" data-set-theme="minimal-light" title="Minimal Light" style="background: #e2e5ec;"></button>
+  </div>
+
+  <!-- Main Clock -->
+  <div class="clock-wrapper">
+    <div class="timezone-label">Indian Standard Time (IST)</div>
+    <div class="clock">
+      <!-- Hours -->
+      <div class="group">
+        <div class="flip-card" id="h1"></div>
+        <div class="flip-card" id="h2"></div>
+      </div>
+
+      <div class="colon">:</div>
+
+      <!-- Minutes -->
+      <div class="group">
+        <div class="flip-card" id="m1"></div>
+        <div class="flip-card" id="m2"></div>
+      </div>
+
+      <div class="colon">:</div>
+
+      <!-- Seconds -->
+      <div class="group">
+        <div class="flip-card" id="s1"></div>
+        <div class="flip-card" id="s2"></div>
+      </div>
+
+      <!-- AM / PM Badge -->
+      <div class="flip-card ampm-card" id="ampm"></div>
+    </div>
+  </div>
+
+  <!-- Publisher Credit -->
+  <footer>
+    Published by <strong>Chirag Patawari</strong>
+  </footer>
+
+  <script>
+    const cardIds = ["h1", "h2", "m1", "m2", "s1", "s2", "ampm"];
+    const cards = {};
+
+    cardIds.forEach((id) => {
+      const el = document.getElementById(id);
+      const initialText = id === "ampm" ? "AM" : "0";
+      el.innerHTML = `
+        <div class="top">${initialText}</div>
+        <div class="bottom">${initialText}</div>
+        <div class="flip-top">${initialText}</div>
+        <div class="flip-bottom">${initialText}</div>
+      `;
+      cards[id] = {
+        el,
+        top: el.querySelector(".top"),
+        bottom: el.querySelector(".bottom"),
+        flipTop: el.querySelector(".flip-top"),
+        flipBottom: el.querySelector(".flip-bottom"),
+        currentValue: null
+      };
+    });
+
+    function flipTo(id, newValue) {
+      const card = cards[id];
+
+      if (card.currentValue === null) {
+        card.currentValue = newValue;
+        card.top.textContent = newValue;
+        card.bottom.textContent = newValue;
+        card.flipTop.textContent = newValue;
+        card.flipBottom.textContent = newValue;
+        return;
+      }
+
+      if (card.currentValue === newValue) return;
+
+      const oldValue = card.currentValue;
+      card.currentValue = newValue;
+
+      card.top.textContent = newValue;
+      card.bottom.textContent = oldValue;
+      card.flipTop.textContent = oldValue;
+      card.flipBottom.textContent = newValue;
+
+      card.el.classList.remove("flipping");
+      void card.el.offsetWidth;
+      card.el.classList.add("flipping");
+
+      setTimeout(() => {
+        card.bottom.textContent = newValue;
+        card.flipTop.textContent = newValue;
+        card.el.classList.remove("flipping");
+      }, 500);
+    }
+
+    function updateISTClock() {
+      const now = new Date();
+
+      // Always extract 12-hour time locked to Asia/Kolkata (IST)
+    
